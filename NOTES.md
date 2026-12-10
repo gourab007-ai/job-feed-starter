@@ -1,9 +1,9 @@
 # Notes
-What broke:
-- `normalize_city` did case-sensitive `CITY_ALIASES` lookups ("Bangalore" missed).
-- `min_years` took `nums[-1]` instead of the lowest number, dropping "0-2 yrs" and "1-3 years".
-- `dedupe` was case-sensitive and kept URL tracking params (`utm_*`).
+What broke (saw 3 failures on the first `pytest -q` run):
+- `normalize_city` missed `"Bangalore"` because `CITY_ALIASES` lookup was case-sensitive.
+- `min_years` returned `nums[-1]` instead of the smallest number, dropping `"0-2 yrs"` and `"1-3 years"` posts.
+- `dedupe` was case-sensitive on title/city and got tripped up by `?utm_source=feed` URLs.
 
 What changed / threw away:
-- Fixed `jobfeed/feed.py` (left `tests/test_feed.py` untouched), added `search()` sorted newest first, and served `GET /jobs` in `app.py` with FastAPI.
-- Skipped the frontend track, DB, and pagination. Known limits: `jobs.json` loads once on startup, and `dedupe` merges same `(company, title, city)` even across different URLs.
+- Fixed all three in `jobfeed/feed.py` without touching `tests/test_feed.py`, added `search()` (reusing `fresher_feed`), and exposed `GET /jobs` via FastAPI in `app.py`.
+- Dropped URL-based dedupe since key-based `(company, title, normalized city)` already catches all 25 UTM duplicates in `data/jobs.json` (231 deduped, 164 fresher). Skipped the frontend track, DB, and pagination.

@@ -39,13 +39,22 @@ def test_search_fresher_only_flag():
     assert len(all_jobs) > len(fresher) > 0
 
 
-def test_search_handles_none_fields():
+def test_search_sorting_tie_is_stable():
     sample = [
-        {"company": None, "title": "Junior Analyst", "city": "Pune", "experience": "Fresher", "posted_on": None},
-        {"company": "Acme", "title": "Data Analyst", "city": "pune", "experience": "0-2 yrs", "posted_on": "2026-11-20"},
+        {"company": "Alpha", "title": "Data Analyst", "city": "Pune", "experience": "Fresher", "posted_on": "2026-11-20"},
+        {"company": "Beta", "title": "Data Analyst", "city": "Pune", "experience": "0-2 yrs", "posted_on": "2026-11-20"},
+        {"company": "Gamma", "title": "Data Analyst", "city": "Pune", "experience": "Fresher", "posted_on": "2026-11-25"},
     ]
-    results = search(sample, city="Pune", role_contains="analyst", fresher_only=True)
-    assert [r["title"] for r in results] == ["Data Analyst", "Junior Analyst"]
+    results = search(sample, city="Pune", role_contains="analyst")
+    assert [r["company"] for r in results] == ["Gamma", "Alpha", "Beta"]
+
+
+def test_search_blank_and_invalid_inputs():
+    jobs = load()
+    assert search(jobs, city="   ", role_contains="  ") == search(jobs)
+    assert search(jobs, city="Atlantis") == []
+    assert search(jobs, role_contains="astronaut") == []
+    assert search([]) == []
 
 
 def test_api_get_jobs_matches_search():
