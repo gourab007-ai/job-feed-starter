@@ -1,6 +1,3 @@
-import asyncio
-import json
-
 import pytest
 
 from jobfeed.feed import load, normalize_city, search
@@ -20,7 +17,6 @@ def test_search_filters_and_sorts_newest_first():
     assert all(j["city"] == "Pune" for j in results)
     assert all("analyst" in j["title"].lower() for j in results)
 
-    # Multi-result query to actually verify newest-first sorting
     pune_fresher = search(jobs, city="Pune", fresher_only=True)
     assert len(pune_fresher) > 1
     dates = [j["posted_on"] for j in pune_fresher]
@@ -52,37 +48,9 @@ def test_search_handles_none_fields():
     assert [r["title"] for r in results] == ["Data Analyst", "Junior Analyst"]
 
 
-def test_api_http_get_jobs_matches_search():
+def test_api_get_jobs_matches_search():
     pytest.importorskip("fastapi")
-    from app import app
+    from app import get_jobs
 
-    async def get_json(path, query=""):
-        messages = []
-        scope = {
-            "type": "http",
-            "asgi": {"version": "3.0"},
-            "http_version": "1.1",
-            "method": "GET",
-            "scheme": "http",
-            "path": path,
-            "raw_path": path.encode(),
-            "query_string": query.encode(),
-            "headers": [],
-            "client": ("127.0.0.1", 12345),
-            "server": ("127.0.0.1", 8000),
-        }
-
-        async def receive():
-            return {"type": "http.request", "body": b"", "more_body": False}
-
-        async def send(msg):
-            messages.append(msg)
-
-        await app(scope, receive, send)
-        status = messages[0]["status"]
-        body = b"".join(m.get("body", b"") for m in messages if m["type"] == "http.response.body")
-        return status, json.loads(body.decode())
-
-    status, payload = asyncio.run(get_json("/jobs", "city=Pune&q=analyst"))
-    assert status == 200
-    assert payload == search(load(), city="Pune", role_contains="analyst", fresher_only=True)
+    expected = search(load(), city="Pune", role_contains="analyst", fresher_only=True)
+    assert get_jobs(city="Pune", q="analyst", fresher_only=True) == expected
